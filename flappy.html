@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no" />
+<title>Flappy Bird</title>
+<style>
+  html,body{margin:0;height:100%;background:#4ec0ca;overflow:hidden;font-family:monospace;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  #stage{position:relative;width:400px;height:600px;background:#4ec0ca;overflow:hidden;image-rendering:pixelated;box-shadow:0 0 0 9999px #4ec0ca;transform-origin:center}
+  .clouds{position:absolute;inset:0;background:
+    radial-gradient(circle at 20% 18%, rgba(255,255,255,.35) 0 30px, transparent 31px),
+    radial-gradient(circle at 70% 10%, rgba(255,255,255,.3) 0 40px, transparent 41px),
+    radial-gradient(circle at 85% 28%, rgba(255,255,255,.25) 0 24px, transparent 25px)}
+  .city{position:absolute;left:0;right:0;bottom:90px;height:70px;
+    background:
+      linear-gradient(to top,#5ee270 0,#5ee270 40%,transparent 40%),
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='70' viewBox='0 0 400 70'><g fill='%238fd9a8'><rect x='0' y='30' width='30' height='40'/><rect x='25' y='20' width='25' height='50'/><rect x='55' y='35' width='35' height='35'/><rect x='95' y='15' width='28' height='55'/><rect x='125' y='28' width='30' height='42'/><rect x='160' y='10' width='32' height='60'/><rect x='195' y='25' width='40' height='45'/><rect x='240' y='18' width='28' height='52'/><rect x='275' y='32' width='35' height='38'/><rect x='315' y='22' width='30' height='48'/><rect x='350' y='14' width='28' height='56'/><rect x='378' y='30' width='25' height='40'/></g></svg>") repeat-x bottom}
+  .cloudrow{position:absolute;left:0;right:0;bottom:140px;height:30px;
+    background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='30' viewBox='0 0 200 30'><g fill='white'><ellipse cx='30' cy='20' rx='28' ry='10'/><ellipse cx='110' cy='22' rx='34' ry='8'/><ellipse cx='175' cy='18' rx='22' ry='9'/></g></svg>") repeat-x}
+  .ground{position:absolute;left:0;right:0;bottom:0;height:90px;
+    background:repeating-linear-gradient(45deg,#ded895 0 10px,#d4cf8a 10px 20px);
+    border-top:6px solid #5ee270;box-shadow:inset 0 6px 0 #ce9e36}
+  .ground::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;background:#83c44e;border-bottom:3px solid #557d3b}
+  .pipe{position:absolute;box-sizing:border-box;border:3px solid #2e3a1a;
+    background:linear-gradient(to right,#5a8f2c 0%,#74c043 12%,#b6e26c 25%,#74c043 50%,#4d8a26 88%,#2e5715 100%)}
+  .cap{position:absolute;height:28px;box-sizing:border-box;border:3px solid #2e3a1a;left:-4px;width:68px;
+    background:linear-gradient(to right,#5a8f2c 0%,#74c043 12%,#b6e26c 25%,#74c043 50%,#4d8a26 88%,#2e5715 100%)}
+  #bird{position:absolute;width:34px;height:34px;transform-origin:center;will-change:transform;filter:drop-shadow(0 2px 0 rgba(0,0,0,.25))}
+  #bird .wing{transform-origin:6px 6px;animation:wing .22s ease-in-out infinite alternate}
+  @keyframes wing{from{transform:translateY(0)}to{transform:translateY(-.6px)}}
+  .pipewrap{will-change:transform,opacity;animation:pipeIn .35s ease-out both}
+  @keyframes pipeIn{from{transform:translateY(-8px);opacity:0}to{transform:translateY(0);opacity:1}}
+  #score{position:absolute;left:0;right:0;top:40px;text-align:center;color:#fff;font-size:48px;font-weight:900;letter-spacing:2px;
+    text-shadow:3px 0 0 #000,-3px 0 0 #000,0 3px 0 #000,0 -3px 0 #000,3px 3px 0 #000,-3px -3px 0 #000,3px -3px 0 #000,-3px 3px 0 #000;pointer-events:none;transition:transform .15s cubic-bezier(.22,1.4,.36,1)}
+  #score.bump{transform:scale(1.28)}
+  .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:90px;pointer-events:none;transition:opacity .25s ease}
+  .overlay > *{pointer-events:auto}
+  .overlay:not(.hidden){animation:popIn .35s cubic-bezier(.22,1.4,.36,1) both}
+  @keyframes popIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+  .title{font-weight:900;font-size:44px;color:#fff;letter-spacing:3px;
+    text-shadow:3px 0 0 #543847,-3px 0 0 #543847,0 3px 0 #543847,0 -3px 0 #543847,4px 4px 0 #543847;animation:float 2.4s ease-in-out infinite}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  .sub{margin-top:24px;font-weight:700;font-size:14px;color:#fff;letter-spacing:1px;text-shadow:2px 2px 0 #543847;text-align:center;padding:0 20px;animation:blink 1.2s ease-in-out infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.5}}
+  .panel{margin-top:24px;background:#ded895;border:4px solid #543847;padding:16px 24px;color:#543847;font-weight:900;text-align:center;box-shadow:inset -4px -4px 0 #b3a26a;min-width:180px}
+  .panel .lbl{font-size:14px;letter-spacing:2px}
+  .panel .big{font-size:36px}
+  .panel .best{font-size:28px;color:#e8a23a}
+  #restart{margin-top:20px;padding:12px 28px;background:#f8b133;border:4px solid #543847;color:#fff;font-family:monospace;font-weight:900;font-size:20px;letter-spacing:2px;cursor:pointer;box-shadow:inset -4px -4px 0 #b87a1f;text-shadow:2px 2px 0 #543847;transition:transform .15s ease, background .15s ease, box-shadow .15s ease}
+  #restart:hover{transform:translateY(-2px) scale(1.05);background:#ffc04a}
+  #restart:active{transform:translateY(1px) scale(.97)}
+  #stage.shake{animation:shake .35s cubic-bezier(.36,.07,.19,.97) both}
+  @keyframes shake{10%,90%{margin-left:-1px}20%,80%{margin-left:3px}30%,50%,70%{margin-left:-6px}40%,60%{margin-left:6px}}
+  .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+  .flash.on{animation:flash .3s ease-out both}
+  @keyframes flash{0%{opacity:.8}100%{opacity:0}}
+  .hidden{display:none!important;opacity:0}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <div class="clouds"></div>
+    <div class="cloudrow"></div>
+    <div class="city"></div>
+    <div id="pipes"></div>
+    <div class="ground"></div>
+    <svg id="bird" viewBox="0 0 17 12" shape-rendering="crispEdges">
+      <g>
+        <rect x="3" y="1" width="9" height="1" fill="#000"/>
+        <rect x="2" y="2" width="1" height="1" fill="#000"/><rect x="12" y="2" width="1" height="1" fill="#000"/><rect x="3" y="2" width="9" height="1" fill="#fad430"/>
+        <rect x="1" y="3" width="1" height="1" fill="#000"/><rect x="2" y="3" width="2" height="1" fill="#fad430"/><rect x="4" y="3" width="1" height="1" fill="#fff"/><rect x="5" y="3" width="5" height="1" fill="#fad430"/><rect x="10" y="3" width="2" height="1" fill="#fff"/><rect x="12" y="3" width="1" height="1" fill="#000"/><rect x="13" y="3" width="1" height="1" fill="#000"/>
+        <rect x="1" y="4" width="1" height="1" fill="#000"/><rect x="2" y="4" width="1" height="1" fill="#fad430"/><rect x="3" y="4" width="1" height="1" fill="#fff"/><rect x="4" y="4" width="1" height="1" fill="#000"/><rect x="5" y="4" width="5" height="1" fill="#fad430"/><rect x="10" y="4" width="1" height="1" fill="#fff"/><rect x="11" y="4" width="1" height="1" fill="#000"/><rect x="12" y="4" width="2" height="1" fill="#fff"/><rect x="14" y="4" width="1" height="1" fill="#000"/>
+        <rect x="0" y="5" width="1" height="1" fill="#000"/><rect x="1" y="5" width="4" height="1" fill="#fff"/><rect x="5" y="5" width="6" height="1" fill="#fad430"/><rect x="11" y="5" width="3" height="1" fill="#f37820"/><rect x="14" y="5" width="1" height="1" fill="#000"/>
+        <rect x="0" y="6" width="1" height="1" fill="#000"/><rect x="1" y="6" width="4" height="1" fill="#fff"/><rect x="5" y="6" width="6" height="1" fill="#fad430"/><rect x="11" y="6" width="2" height="1" fill="#f37820"/><rect x="13" y="6" width="1" height="1" fill="#000"/>
+        <rect x="1" y="7" width="1" height="1" fill="#000"/><rect x="2" y="7" width="3" height="1" fill="#fff"/><rect x="5" y="7" width="1" height="1" fill="#000"/><rect x="6" y="7" width="5" height="1" fill="#fad430"/><rect x="11" y="7" width="2" height="1" fill="#000"/>
+        <rect x="2" y="8" width="1" height="1" fill="#000"/><rect x="3" y="8" width="3" height="1" fill="#000"/><rect x="6" y="8" width="1" height="1" fill="#fad430"/><rect x="7" y="8" width="4" height="1" fill="#e8b020"/><rect x="11" y="8" width="1" height="1" fill="#000"/>
+        <rect x="3" y="9" width="9" height="1" fill="#000"/><rect x="4" y="9" width="7" height="1" fill="#e8b020"/>
+        <rect x="4" y="10" width="8" height="1" fill="#000"/>
+      </g>
+    </svg>
+    <div id="score">0</div>
+    <div id="flash" class="flash"></div>
+    <div id="startScreen" class="overlay">
+      <div class="title">FLAPPY</div>
+      <div class="title" style="margin-top:6px">BIRD</div>
+      <div class="sub">Press SPACE or TAP to flap</div>
+    </div>
+    <div id="overScreen" class="overlay hidden">
+      <div class="title">GAME OVER</div>
+      <div class="panel">
+        <div class="lbl">SCORE</div>
+        <div class="big" id="finalScore">0</div>
+        <div class="lbl" style="margin-top:8px">BEST</div>
+        <div class="best" id="bestScore">0</div>
+      </div>
+      <button id="restart">RESTART</button>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const W=400,H=600,GROUND_H=90,BIRD_X=100,BIRD_SIZE=34;
+  const GRAVITY=0.45,FLAP=-7.5,PIPE_W=60,PIPE_GAP=150,PIPE_SPEED=2.2,PIPE_INTERVAL=1500;
+  const stage=document.getElementById('stage'),bird=document.getElementById('bird'),pipesEl=document.getElementById('pipes');
+  const scoreEl=document.getElementById('score'),startScreen=document.getElementById('startScreen'),overScreen=document.getElementById('overScreen');
+  const finalScore=document.getElementById('finalScore'),bestScore=document.getElementById('bestScore'),restart=document.getElementById('restart');
+  let state='start',y=H/2,v=0,r=0,pipes=[],lastSpawn=0,last=0,score=0,high=+localStorage.getItem('flappy_high')||0,raf=0,startT=0;
+  bestScore.textContent=high;
+  function fit(){const s=Math.min(innerWidth/W,innerHeight/H);stage.style.transform=`scale(${s})`}
+  addEventListener('resize',fit);fit();
+  function sound(t){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const c=new A(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);
+    if(t==='flap'){o.frequency.value=600;o.type='square';g.gain.value=.05}
+    else if(t==='score'){o.frequency.value=900;o.type='triangle';g.gain.value=.08}
+    else{o.frequency.value=120;o.type='sawtooth';g.gain.value=.12}
+    g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.15);o.start();o.stop(c.currentTime+.16)}catch(e){}}
+  function draw(){
+    bird.style.left=(BIRD_X-BIRD_SIZE/2)+'px';
+    bird.style.top=(y-BIRD_SIZE/2)+'px';
+    bird.style.transform=`rotate(${r}deg)`;
+    scoreEl.textContent=score;
+  }
+  function reset(){y=H/2;v=0;r=0;pipes=[];pipesEl.innerHTML='';lastSpawn=0;score=0;draw()}
+  function spawn(){
+    const margin=60;
+    const gapY=margin+Math.random()*(H-GROUND_H-PIPE_GAP-margin*2);
+    const wrap=document.createElement('div');wrap.className='pipewrap';wrap.style.position='absolute';wrap.style.left=(W+20)+'px';wrap.style.top='0';wrap.style.width='0';wrap.style.height='0';
+    const top=document.createElement('div');top.className='pipe';top.style.left='0';top.style.top='0';top.style.width=PIPE_W+'px';top.style.height=gapY+'px';
+    const topCap=document.createElement('div');topCap.className='cap';topCap.style.top=(gapY-28)+'px';
+    const botTop=gapY+PIPE_GAP;
+    const bot=document.createElement('div');bot.className='pipe';bot.style.left='0';bot.style.top=botTop+'px';bot.style.width=PIPE_W+'px';bot.style.height=(H-GROUND_H-botTop)+'px';
+    const botCap=document.createElement('div');botCap.className='cap';botCap.style.top=botTop+'px';
+    wrap.append(top,topCap,bot,botCap);pipesEl.appendChild(wrap);
+    pipes.push({x:W+20,gapY,scored:false,el:wrap});
+  }
+  const flashEl=document.getElementById('flash');
+  function bump(){scoreEl.classList.remove('bump');void scoreEl.offsetWidth;scoreEl.classList.add('bump');setTimeout(()=>scoreEl.classList.remove('bump'),160)}
+  function shake(){stage.classList.remove('shake');void stage.offsetWidth;stage.classList.add('shake');setTimeout(()=>stage.classList.remove('shake'),360)}
+  function flash(){flashEl.classList.remove('on');void flashEl.offsetWidth;flashEl.classList.add('on')}
+  function over(){
+    sound('hit');state='over';shake();flash();
+    if(score>high){high=score;localStorage.setItem('flappy_high',high)}
+    finalScore.textContent=score;bestScore.textContent=high;
+    setTimeout(()=>{overScreen.classList.remove('hidden');scoreEl.style.display='none'},250);
+    cancelAnimationFrame(raf);
+  }
+  function loop(t){
+    const dt=Math.min(32,t-last)/16.67;last=t;
+    v+=GRAVITY*dt;y+=v*dt;
+    const tr=v<0?-20:Math.min(90,v*8);r+=(tr-r)*.15;
+    if(t-lastSpawn>PIPE_INTERVAL){lastSpawn=t;spawn()}
+    for(const p of pipes){p.x-=PIPE_SPEED*dt;p.el.style.left=p.x+'px'}
+    while(pipes.length&&pipes[0].x+PIPE_W<-20){pipes[0].el.remove();pipes.shift()}
+    const bx1=BIRD_X-BIRD_SIZE/2+4,bx2=BIRD_X+BIRD_SIZE/2-4,by1=y-BIRD_SIZE/2+4,by2=y+BIRD_SIZE/2-4;
+    let dead=false;
+    if(by2>=H-GROUND_H){dead=true;y=H-GROUND_H-BIRD_SIZE/2}
+    if(by1<0){y=BIRD_SIZE/2;v=0}
+    for(const p of pipes){
+      if(bx2>p.x&&bx1<p.x+PIPE_W){if(by1<p.gapY||by2>p.gapY+PIPE_GAP)dead=true}
+      if(!p.scored&&p.x+PIPE_W<BIRD_X){p.scored=true;score++;sound('score');bump()}
+    }
+    draw();
+    if(dead){over();return}
+    raf=requestAnimationFrame(loop);
+  }
+  function idle(t){
+    if(state!=='start')return;
+    y=H/2+Math.sin((t-startT)/250)*10;r=0;draw();
+    raf=requestAnimationFrame(idle);
+  }
+  function startIdle(){cancelAnimationFrame(raf);startT=performance.now();raf=requestAnimationFrame(idle)}
+  function flap(){
+    if(state==='over')return;
+    if(state==='start'){state='playing';startScreen.classList.add('hidden');scoreEl.style.display='';reset();last=performance.now();lastSpawn=last-PIPE_INTERVAL+600;cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+    v=FLAP;r=-20;sound('flap');
+  }
+  function doRestart(){overScreen.classList.add('hidden');scoreEl.style.display='';state='start';reset();startIdle()}
+  addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(state==='over')doRestart();else flap()}});
+  stage.addEventListener('mousedown',e=>{if(e.target===restart)return;e.preventDefault();if(state==='over')return;flap()});
+  stage.addEventListener('touchstart',e=>{if(e.target===restart)return;e.preventDefault();if(state==='over')return;flap()},{passive:false});
+  restart.addEventListener('click',e=>{e.stopPropagation();doRestart()});
+  reset();startIdle();
+})();
+</script>
+</body>
+</html>
